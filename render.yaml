@@ -1,0 +1,21 @@
+# Render Blueprint: New > Blueprint, pick this repo, then fill the sync:false values.
+services:
+  - type: web
+    name: vulnwatch
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && (python manage.py createsuperuser --noinput || true) && gunicorn vulnwatch.wsgi:application
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: NVD_API_KEY
+        sync: false
