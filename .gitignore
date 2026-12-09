@@ -1,0 +1,18 @@
+# secrets - never commit
+.env
+
+# Django
+db.sqlite3
+staticfiles/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
