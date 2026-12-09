@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}VulnWatch{% endblock %}
+{% block content %}
+<div class="p-5 mb-4 bg-white border rounded-3 text-center shadow-sm">
+  <h1 class="display-5 fw-bold">Know what's vulnerable in <em>your</em> stack</h1>
+  <p class="lead col-lg-8 mx-auto">
+    VulnWatch tracks the software you actually run and pulls the newest CVEs for it from the
+    National Vulnerability Database, ranked by severity, with a remediation status for each one.
+  </p>
+  {% if user.is_authenticated %}
+    <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg">Open my dashboard</a>
+  {% else %}
+    <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Get started</a>
+    <a href="{% url 'login' %}" class="btn btn-outline-secondary btn-lg">Log in</a>
+  {% endif %}
+</div>
+<div class="row g-4 text-center">
+  <div class="col-md-4"><h3 class="h5">1. Watch</h3><p>Add the products you run: openssl, log4j, django.</p></div>
+  <div class="col-md-4"><h3 class="h5">2. Prioritize</h3><p>See the newest CVEs ranked by CVSS score.</p></div>
+  <div class="col-md-4"><h3 class="h5">3. Remediate</h3><p>Mark each one open, mitigated, or risk-accepted.</p></div>
+</div>
+{% endblock %}

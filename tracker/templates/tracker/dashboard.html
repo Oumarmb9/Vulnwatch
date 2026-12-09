@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &middot; VulnWatch{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="mb-0">Dashboard</h1>
+  <a href="{% url 'watch_list' %}" class="btn btn-primary">Manage watchlist</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card shadow-sm border-0"><div class="card-body">
+    <div class="text-muted small">Products watched</div><div class="fs-2 fw-bold">{{ watch_count }}</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card shadow-sm border-0"><div class="card-body">
+    <div class="text-muted small">CVEs tracked</div><div class="fs-2 fw-bold">{{ cve_count }}</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card shadow-sm border-0"><div class="card-body">
+    <div class="text-muted small">Open</div><div class="fs-2 fw-bold">{{ open_count }}</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card shadow-sm border-0 border-start border-danger border-4"><div class="card-body">
+    <div class="text-muted small">Open critical / high</div><div class="fs-2 fw-bold text-danger">{{ urgent_count }}</div>
+  </div></div></div>
+</div>
+
+{% if cve_count %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6"><div class="card shadow-sm border-0"><div class="card-body">
+    <h2 class="h6">CVEs by severity</h2>
+    <canvas id="severityChart" height="220"></canvas>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm border-0"><div class="card-body">
+    <h2 class="h6">Remediation status</h2>
+    <canvas id="statusChart" height="220"></canvas>
+  </div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <h2 class="h5">Most urgent open findings</h2>
+    <ul class="list-group shadow-sm">
+      {% for cve in top_findings %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><a href="{{ cve.nvd_url }}" target="_blank" rel="noopener">{{ cve.cve_id }}</a>
+          <span class="text-muted small">&middot; {{ cve.watch }}</span></span>
+        <span class="badge {{ cve.badge }}">{{ cve.score|default:"n/a" }}</span>
+      </li>
+      {% empty %}
+      <li class="list-group-item text-muted">No open findings. Nice.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="col-lg-6">
+    <h2 class="h5">Newest disclosures</h2>
+    <ul class="list-group shadow-sm">
+      {% for cve in newest %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><a href="{{ cve.nvd_url }}" target="_blank" rel="noopener">{{ cve.cve_id }}</a>
+          <span class="text-muted small">&middot; {{ cve.watch }}</span></span>
+        <span class="text-muted small">{{ cve.published|date:"M j, Y" }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-5 bg-white rounded shadow-sm">
+  <p class="fs-5">No CVEs yet.</p>
+  <a href="{% url 'watch_list' %}" class="btn btn-primary">Add your first product</a>
+</div>
+{% endif %}
+
+{{ chart_data|json_script:"chart-data" }}
+{% endblock %}
+
+{% block scripts %}
+{% if cve_count %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+  new Chart(document.getElementById("severityChart"), {
+    type: "doughnut",
+    data: {
+      labels: data.severity.labels,
+      datasets: [{ data: data.severity.counts,
+        backgroundColor: ["#dc3545", "#fd7e14", "#0dcaf0", "#6c757d", "#adb5bd", "#dee2e6"] }]
+    },
+    options: { plugins: { legend: { position: "right" } } }
+  });
+  new Chart(document.getElementById("statusChart"), {
+    type: "bar",
+    data: {
+      labels: data.status.labels,
+      datasets: [{ label: "CVEs", data: data.status.counts,
+        backgroundColor: ["#dc3545", "#198754", "#6c757d"] }]
+    },
+    options: { plugins: { legend: { display: false } },
+               scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

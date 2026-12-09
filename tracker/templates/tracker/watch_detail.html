@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ watch }} &middot; VulnWatch{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'watch_list' %}">Watchlist</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ watch }}</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="mb-0">{{ watch }}</h1>
+    <div class="text-muted small">Last synced: {{ watch.last_synced|date:"M j, Y g:i a"|default:"never" }}</div>
+  </div>
+  <form method="post" action="{% url 'watch_sync' watch.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-primary">&#8635; Refresh from NVD</button>
+  </form>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label class="form-label small mb-0" for="severity">Severity</label>
+    <select name="severity" id="severity" class="form-select form-select-sm">
+      <option value="">All</option>
+      {% for value, label in severity_choices %}
+      <option value="{{ value }}" {% if value == severity %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <label class="form-label small mb-0" for="status">Status</label>
+    <select name="status" id="status" class="form-select form-select-sm">
+      <option value="">All</option>
+      {% for value, label in status_choices %}
+      <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button type="submit" class="btn btn-sm btn-secondary">Filter</button></div>
+</form>
+
+{% if cves %}
+<div class="table-responsive">
+<table class="table align-middle bg-white shadow-sm">
+  <thead><tr><th>CVE</th><th>Severity</th><th>Score</th><th>Published</th><th>Description</th><th>Remediation</th></tr></thead>
+  <tbody>
+  {% for cve in cves %}
+    <tr>
+      <td class="text-nowrap"><a href="{{ cve.nvd_url }}" target="_blank" rel="noopener">{{ cve.cve_id }}</a></td>
+      <td><span class="badge {{ cve.badge }}">{{ cve.get_severity_display }}</span></td>
+      <td>{{ cve.score|default:"&mdash;" }}</td>
+      <td class="small text-nowrap">{{ cve.published|date:"M j, Y" }}</td>
+      <td class="small" title="{{ cve.description }}">{{ cve.description|truncatechars:140 }}</td>
+      <td>
+        <form method="post" action="{% url 'cve_status' cve.pk %}" class="d-flex gap-1">
+          {% csrf_token %}
+          <select name="status" class="form-select form-select-sm" aria-label="Status for {{ cve.cve_id }}">
+            {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if value == cve.status %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm btn-outline-success">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="text-center text-muted py-5 bg-white rounded shadow-sm">
+  No CVEs match. Try <strong>Refresh from NVD</strong>, or clear the filters.
+</div>
+{% endif %}
+{% endblock %}

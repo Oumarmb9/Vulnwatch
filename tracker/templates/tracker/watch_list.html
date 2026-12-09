@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Watchlist &middot; VulnWatch{% endblock %}
+{% block content %}
+<h1 class="mb-4">Watchlist</h1>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm border-0"><div class="card-body">
+      <h2 class="h5">Add a product</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary w-100">Add and fetch CVEs</button>
+      </form>
+      <p class="form-text mt-2 mb-0">Fetching asks the NVD API for the newest matching CVEs.</p>
+    </div></div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if watches %}
+    <div class="table-responsive">
+    <table class="table align-middle bg-white shadow-sm">
+      <thead><tr><th>Product</th><th>Vendor</th><th>CVEs</th><th>Last synced</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for watch in watches %}
+        <tr>
+          <td class="fw-semibold"><a href="{% url 'watch_detail' watch.pk %}">{{ watch.product }}</a></td>
+          <td>{{ watch.vendor|default:"&mdash;" }}</td>
+          <td>{{ watch.cves.count }}</td>
+          <td class="small text-muted">{{ watch.last_synced|date:"M j, g:i a"|default:"never" }}</td>
+          <td class="text-end">
+            <a href="{% url 'watch_detail' watch.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+            <button type="button" class="btn btn-sm btn-outline-danger"
+                    data-bs-toggle="modal" data-bs-target="#deleteModal{{ watch.pk }}">Remove</button>
+
+            <div class="modal fade" id="deleteModal{{ watch.pk }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog"><div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">Stop watching {{ watch }}?</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-start">
+                  This removes the product and its {{ watch.cves.count }} tracked CVE(s), including
+                  their remediation status. This cannot be undone.
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                  <form method="post" action="{% url 'watch_delete' watch.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Remove</button>
+                  </form>
+                </div>
+              </div></div>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="text-center text-muted py-5 bg-white rounded shadow-sm">
+      <p class="fs-5 mb-1">You're not watching anything yet.</p>
+      <p class="mb-0">Try <strong>openssl</strong>, or vendor <strong>apache</strong> + product <strong>log4j</strong>.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

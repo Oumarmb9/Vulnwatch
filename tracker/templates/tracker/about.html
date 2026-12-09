@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}About &middot; VulnWatch{% endblock %}
+{% block content %}
+<h1 class="mb-3">About VulnWatch</h1>
+<p>
+  Small teams, students, and home-lab operators rarely have a lightweight way to know which
+  newly disclosed vulnerabilities affect the specific software they run. Enterprise scanners
+  are costly and heavy. VulnWatch gives a focused, self-hosted answer to one question:
+  <strong>what's new and dangerous for the software I actually use?</strong>
+</p>
+<h2 class="h4 mt-4">How it works</h2>
+<ul>
+  <li><strong>NVD CVE API 2.0</strong> (NIST): the authoritative public source of CVEs and CVSS scores.</li>
+  <li><strong>Django</strong>: accounts, the database, the admin, and these pages.</li>
+  <li><strong>Dashboard</strong>: severity and remediation charts plus your most urgent open CVEs.</li>
+  <li><strong>MCP server</strong>: the same watchlist exposed as tools, so an AI agent such as Claude Code can triage it.</li>
+</ul>
+<p class="text-muted small">Built for INF601 Advanced Programming in Python (Final Project).</p>
+{% endblock %}
