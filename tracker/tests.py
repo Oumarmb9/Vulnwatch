@@ -15,7 +15,7 @@ from django.urls import reverse
 
 from . import services
 from .models import CVE, Watch
-from .nvd import parse_cve
+from .nvd import RateLimiter, parse_cve
 
 FAKE_RESULTS = [
     {"id": "CVE-2026-0001", "description": "critical bug", "severity": "CRITICAL",
@@ -41,6 +41,33 @@ class NVDParsingTests(TestCase):
         parsed = parse_cve(cve)
         self.assertEqual(parsed["severity"], "CRITICAL")
         self.assertEqual(parsed["score"], 9.8)
+
+
+class RateLimiterTests(TestCase):
+    """Instructor feedback on the outline: keep NVD calls within its rate limits."""
+
+    def test_sixth_call_waits_for_the_window(self):
+        clock = {"t": 0.0}
+        slept = []
+
+        def fake_sleep(seconds):
+            slept.append(seconds)
+            clock["t"] += seconds
+
+        limiter = RateLimiter(window=30.0, now=lambda: clock["t"], sleep=fake_sleep)
+        for _ in range(5):          # 5 calls at t=0: within NVD's no-key limit
+            limiter.wait(5)
+        self.assertEqual(slept, [])
+        limiter.wait(5)             # 6th call must wait until t=30
+        self.assertEqual(slept, [30.0])
+
+    def test_calls_spread_out_never_wait(self):
+        clock = {"t": 0.0}
+        limiter = RateLimiter(window=30.0, now=lambda: clock["t"],
+                              sleep=lambda s: self.fail("should not sleep"))
+        for _ in range(12):
+            limiter.wait(5)
+            clock["t"] += 7         # one call every 7 s stays under 5 per 30 s
 
 
 @mock.patch("tracker.services.fetch_cves", return_value=FAKE_RESULTS)

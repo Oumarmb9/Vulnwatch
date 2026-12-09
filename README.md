@@ -49,8 +49,11 @@ free, no paid plan, and an optional free API key raises the rate limit. It reuse
 - NVD returns keyword matches **oldest first** with no sort option, so when there are more
   matches than requested, the client makes a second request starting near the end of the
   results to get the newest ones.
-- NVD signals **rate limiting with HTTP 403** (5 requests / 30 s without a key). The client
-  turns that into a readable message instead of a crash.
+- NVD allows **5 requests per rolling 30 seconds** without a key (50 with a free key). A
+  client-side `RateLimiter` tracks recent requests and waits before sending one that would
+  exceed the limit, so bursts such as syncing a whole watchlist stay within it. If NVD still
+  answers with its rate-limit code (HTTP 403), the client shows a readable message instead
+  of crashing.
 
 **Framework: Django.** Built-in auth covers register/login, the ORM and migrations cover the
 database, and the admin is a free management interface — which left time for the dashboard and
@@ -220,10 +223,32 @@ complementary: the skill packages a procedure; the MCP server exposes the app.
   password is required at deploy time.
 - **Quiz feedback (SQL login question):** login uses Django's auth (hashed passwords, ORM
   queries) rather than hand-written SQL, covering both injection and password hashing.
-- **Instructor feedback on my outline:** `<add the feedback you received and how you applied it>`
+- **Instructor feedback on my outline:** the outline was approved with one action item:
+  *"scope the NVD calls to its rate limits."* Applied by (1) adding a client-side
+  sliding-window `RateLimiter` in `tracker/nvd.py` that enforces NVD's published limits
+  (5 requests / 30 s, or 50 with a key) before each request, so a burst such as the MCP
+  `sync_watchlist` tool waits instead of being rejected; (2) capping each sync at 20 results
+  and at most two requests; (3) syncing only when the user adds a product or clicks
+  *Refresh*, never on page loads; (4) supporting the optional `NVD_API_KEY`; and (5) handling
+  NVD's HTTP 403 rate-limit response with a clear message. `RateLimiterTests` in
+  `tracker/tests.py` verify the limiter with a simulated clock. The feedback also singled
+  out the `secure-django-review` skill; it was built and run as planned (see
+  `docs/security-review.md`).
 - **Design change from the outline:** the outline listed a separate `RemediationStatus`
   model; I kept status as a field on `CVE` (open / mitigated / accepted) because each CVE has
   exactly one status, so a separate table added a join without adding information.
+
+## Known limitations and next steps
+
+- **Keyword matching is broad.** NVD's `keywordSearch` matches any CVE whose description
+  *mentions* the product, so watching `openssl` also returns CVEs in other software that uses
+  OpenSSL (for example Mosquitto or a Perl module). Adding the vendor narrows it; the precise
+  fix is matching on NVD CPE product identifiers (`cpeName` / `virtualMatchString`), which is
+  the next improvement I'd make.
+- **Ephemeral data on the free host.** Render's free tier resets SQLite on restart; a
+  production deployment would use PostgreSQL.
+- **One CVE, several products.** A CVE that matches two watched products is stored (and
+  counted) once per product, since remediation status is tracked per product.
 
 ## AI Usage
 
@@ -248,7 +273,11 @@ SKILL.md, tests, and this README, from my outline and requirements.
   fallback string — the issue I flagged on a classmate's project in Pentest Week.
 
 **Changes I made while testing and deploying:**
-- `<add each fix you make while running it locally or on Render>`
+- After instructor feedback on the outline, added the client-side NVD `RateLimiter` and its
+  tests (the first version only reacted to NVD's 403 after the fact).
+- Testing with `openssl` showed keyword search returns CVEs from other products that mention
+  OpenSSL; documented it under *Known limitations* with the CPE-based fix.
+- `<add any other fix you make while deploying on Render>`
 
 I tested the app locally and on the live deployment, ran the test suite, and can explain every
 part of the code.
