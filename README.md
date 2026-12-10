@@ -2,7 +2,7 @@
 
 **Oumar Mballo · INF601 Advanced Programming in Python · Final Project · Cybersecurity (MPS in Informatics)**
 
-- **Live site:** `<your Render URL>`
+- **Live site:** <https://vulnwatch-5kkh.onrender.com>
 - **Walkthrough recording:** `<your recording link>`
 
 VulnWatch tracks the products in your environment, pulls the newest CVEs for each one from
@@ -171,8 +171,10 @@ NVD rate limit, unknown CVE, invalid status).
 web app (replace the username and the path):
 
 ```powershell
-# Windows PowerShell (one line; --% stops PowerShell from eating the -- separator)
-claude mcp add vulnwatch --% --env VULNWATCH_USER=yourusername -- py "C:\path\to\vulnwatch\mcp_server\server.py"
+# Windows PowerShell: put the command right after the name, with no `--` separator.
+# (When Claude Code is installed as a PowerShell script, PowerShell swallows `--`
+# and passes `--%` through literally, so the usual form fails.)
+claude mcp add vulnwatch py "C:\path\to\vulnwatch\mcp_server\server.py" --env VULNWATCH_USER=yourusername
 ```
 
 ```bash
@@ -186,6 +188,8 @@ Verify with `/mcp` in Claude Code (`vulnwatch · connected · 6 tools`), then tr
 > findings, and mark the top one as mitigated.
 
 The status change shows up immediately on the website's dashboard — same database.
+A recorded run (Claude Code finding **Log4Shell, CVE-2021-44228** and marking it mitigated)
+is in [`docs/mcp-demo.md`](docs/mcp-demo.md).
 
 ### Agent Skill (`.claude/skills/secure-django-review/SKILL.md`)
 
@@ -199,9 +203,11 @@ Run it with:
 
 > Use the secure-django-review skill on this project.
 
-**How I used it during development:** I ran it before the first deployment; the report is in
-[`docs/security-review.md`](docs/security-review.md) (verdict: safe to commit, two notes). The
-access-control rules it checks are also enforced by `AccessControlTests` in `tracker/tests.py`.
+**How I used it during development:** I ran it before the first deployment (report in
+[`docs/security-review.md`](docs/security-review.md)), and again in Claude Code after deploying
+(transcript in [`docs/mcp-demo.md`](docs/mcp-demo.md)): six PASS, one NOTE on admin exposure,
+verdict "Safe to commit." The access-control rules it checks are also enforced by
+`AccessControlTests` in `tracker/tests.py`.
 
 **Why both an MCP server and a skill:** the Hermes Lab comparison confirmed my Week-13 plan.
 A skill is portable know-how — a procedure an agent follows the same way every time, in any
@@ -277,7 +283,12 @@ SKILL.md, tests, and this README, from my outline and requirements.
   tests (the first version only reacted to NVD's 403 after the fact).
 - Testing with `openssl` showed keyword search returns CVEs from other products that mention
   OpenSSL; documented it under *Known limitations* with the CPE-based fix.
-- `<add any other fix you make while deploying on Render>`
+- Registering the MCP server on Windows: the documented `-- python server.py` form failed
+  (`missing required argument` / `unknown option '--%'`) because PowerShell rewrites `--` and
+  `--%` when Claude Code is installed as a script; the README now shows the form that works.
+- Deployed to Render from `render.yaml`; verified on the live site that registration, NVD
+  sync, the dashboard, and `/admin` work, and that an unknown URL returns a plain 404 rather
+  than a debug page (the Pentest Week finding).
 
 I tested the app locally and on the live deployment, ran the test suite, and can explain every
 part of the code.
